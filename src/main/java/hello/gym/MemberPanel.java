@@ -10,10 +10,6 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -30,33 +26,19 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
+import hello.gym.manager.MemberManager;
+import hello.gym.manager.PackageManager;
+import hello.gym.model.GymPackage;
+import hello.gym.model.Member;
 
 /**
  * Tab Quản lý Hội viên và Thẻ / Mã QR.
  */
 public class MemberPanel extends javax.swing.JPanel {
 
-    public static class PackageItem {
-        public final int id;
-        public final String name;
-        public final int durationDays;
-        public final double price;
-
-        public PackageItem(int id, String name, int durationDays, double price) {
-            this.id = id;
-            this.name = name;
-            this.durationDays = durationDays;
-            this.price = price;
-        }
-
-        @Override
-        public String toString() {
-            return name + " (" + durationDays + " ngày)";
-        }
-    }
-
     private int intSelectedId = 0;
     private DefaultTableModel model;
+    private final MemberManager memberManager = new MemberManager();
 
     public MemberPanel() {
         initComponents();
@@ -83,24 +65,13 @@ public class MemberPanel extends javax.swing.JPanel {
 
     public static void populatePackageCombo(JComboBox<Object> comboBox) throws SQLException {
         Object prevObj = comboBox.getSelectedItem();
-        int prevId = (prevObj instanceof PackageItem) ? ((PackageItem) prevObj).id : -1;
+        int prevId = (prevObj instanceof GymPackage) ? ((GymPackage) prevObj).getId() : -1;
         comboBox.removeAllItems();
-        String sql = "SELECT id, name, duration_days, price FROM packages ORDER BY id";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                PackageItem item = new PackageItem(
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getInt("duration_days"),
-                        rs.getDouble("price")
-                );
-                comboBox.addItem(item);
-                if (item.id == prevId) {
-                    comboBox.setSelectedItem(item);
+        for (GymPackage gymPackage : new PackageManager().getPackages(false)) {
+            comboBox.addItem(gymPackage);
+            if (gymPackage.getId() == prevId) {
+                    comboBox.setSelectedItem(gymPackage);
                 }
-            }
         }
     }
 
@@ -115,40 +86,19 @@ public class MemberPanel extends javax.swing.JPanel {
 
     public void loadData() {
         model.setRowCount(0);
-        String keyword = jTextFieldSearch.getText().trim();
-        boolean hasKeyword = !keyword.isEmpty();
-
-        String sql = "SELECT m.id, m.member_code, m.name, m.phone, m.email, "
-                + "COALESCE(p.name, 'Chưa chọn') AS package_name, m.start_date, m.end_date "
-                + "FROM members m LEFT JOIN packages p ON m.package_id = p.id ";
-        if (hasKeyword) {
-            sql += "WHERE m.member_code LIKE ? OR m.name LIKE ? OR m.phone LIKE ? ";
-        }
-        sql += "ORDER BY m.id DESC";
-
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            if (hasKeyword) {
-                String pattern = "%" + keyword + "%";
-                ps.setString(1, pattern);
-                ps.setString(2, pattern);
-                ps.setString(3, pattern);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    LocalDate endDate = rs.getDate("end_date").toLocalDate();
-                    model.addRow(new Object[]{
-                        rs.getInt("id"),
-                        rs.getString("member_code"),
-                        rs.getString("name"),
-                        rs.getString("phone"),
-                        rs.getString("email"),
-                        rs.getString("package_name"),
-                        rs.getDate("start_date").toString(),
-                        endDate.toString(),
-                        MainForm.getCardStatus(endDate)
-                    });
-                }
+        try {
+            for (Member member : memberManager.getMembers(jTextFieldSearch.getText())) {
+                model.addRow(new Object[]{
+                    member.getId(),
+                    member.getMemberCode(),
+                    member.getName(),
+                    member.getPhone(),
+                    member.getEmail(),
+                    member.getPackageName(),
+                    member.getStartDate().toString(),
+                    member.getEndDate().toString(),
+                    memberManager.getCardStatus(member.getEndDate())
+                });
             }
         } catch (SQLException e) {
             MainForm.showDbError(this, e, true);
@@ -157,14 +107,14 @@ public class MemberPanel extends javax.swing.JPanel {
 
     private void updateEndDatePreview() {
         Object selected = jComboBoxPackage.getSelectedItem();
-        if (!(selected instanceof PackageItem)) {
+        if (!(selected instanceof GymPackage)) {
             jTextFieldEndDate.setText("");
             return;
         }
-        PackageItem pkg = (PackageItem) selected;
+        GymPackage pkg = (GymPackage) selected;
         try {
             LocalDate start = LocalDate.parse(jTextFieldStartDate.getText().trim());
-            jTextFieldEndDate.setText(start.plusDays(pkg.durationDays).toString());
+            jTextFieldEndDate.setText(memberManager.calculateEndDate(start, pkg.getDurationDays()).toString());
         } catch (DateTimeParseException ex) {
             jTextFieldEndDate.setText("");
         }
@@ -184,7 +134,7 @@ public class MemberPanel extends javax.swing.JPanel {
         intSelectedId = 0;
     }
 
-    private LocalDate parseAndValidate(PackageItem[] outPkg) {
+    private LocalDate parseAndValidate(GymPackage[] outPkg) {
         if (jTextFieldCode.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập hoặc tạo Mã QR/ID hội viên!");
             jTextFieldCode.requestFocus();
@@ -196,15 +146,15 @@ public class MemberPanel extends javax.swing.JPanel {
             return null;
         }
         Object selected = jComboBoxPackage.getSelectedItem();
-        if (!(selected instanceof PackageItem)) {
+        if (!(selected instanceof GymPackage)) {
             JOptionPane.showMessageDialog(this, "Chưa có gói tập nào! Vui lòng thêm gói tập trước.");
             return null;
         }
-        outPkg[0] = (PackageItem) selected;
+        outPkg[0] = (GymPackage) selected;
         try {
-            return LocalDate.parse(jTextFieldStartDate.getText().trim());
-        } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Ngày bắt đầu phải đúng định dạng yyyy-MM-dd (ví dụ: 2026-12-01)!");
+            return memberManager.parseStartDate(jTextFieldStartDate.getText().trim());
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
             jTextFieldStartDate.requestFocus();
             return null;
         }
@@ -540,14 +490,8 @@ public class MemberPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonGenCodeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonGenCodeActionPerformed
-        String sql = "SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM members";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                int nextId = rs.getInt("next_id");
-                jTextFieldCode.setText(String.format("GYM%03d", nextId));
-            }
+        try {
+            jTextFieldCode.setText(memberManager.getNextMemberCode());
         } catch (SQLException e) {
             jTextFieldCode.setText("GYM" + (System.currentTimeMillis() % 10000));
         }
@@ -558,29 +502,21 @@ public class MemberPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_jComboBoxPackageActionPerformed
 
     private void jButtonCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCreateActionPerformed
-        PackageItem[] outPkg = new PackageItem[1];
+        GymPackage[] outPkg = new GymPackage[1];
         LocalDate startDate = parseAndValidate(outPkg);
         if (startDate == null) {
             return;
         }
-        LocalDate endDate = startDate.plusDays(outPkg[0].durationDays);
-
-        String sql = "INSERT INTO members (member_code, name, phone, email, package_id, start_date, end_date) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, jTextFieldCode.getText().trim());
-            ps.setString(2, jTextFieldName.getText().trim());
-            ps.setString(3, jTextFieldPhone.getText().trim());
-            ps.setString(4, jTextFieldEmail.getText().trim());
-            ps.setInt(5, outPkg[0].id);
-            ps.setDate(6, Date.valueOf(startDate));
-            ps.setDate(7, Date.valueOf(endDate));
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (memberManager.save(0, jTextFieldCode.getText(), jTextFieldName.getText(),
+                    jTextFieldPhone.getText(), jTextFieldEmail.getText(), outPkg[0].getId(),
+                    outPkg[0].getDurationDays(), startDate) > 0) {
                 JOptionPane.showMessageDialog(this, "Thêm hội viên thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             if (e.getMessage() != null && e.getMessage().toLowerCase().contains("duplicate")) {
                 JOptionPane.showMessageDialog(this, "Mã QR/ID này đã tồn tại! Vui lòng chọn mã khác.");
@@ -595,30 +531,21 @@ public class MemberPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn hội viên cần sửa từ bảng!");
             return;
         }
-        PackageItem[] outPkg = new PackageItem[1];
+        GymPackage[] outPkg = new GymPackage[1];
         LocalDate startDate = parseAndValidate(outPkg);
         if (startDate == null) {
             return;
         }
-        LocalDate endDate = startDate.plusDays(outPkg[0].durationDays);
-
-        String sql = "UPDATE members SET member_code = ?, name = ?, phone = ?, email = ?, "
-                + "package_id = ?, start_date = ?, end_date = ? WHERE id = ?";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, jTextFieldCode.getText().trim());
-            ps.setString(2, jTextFieldName.getText().trim());
-            ps.setString(3, jTextFieldPhone.getText().trim());
-            ps.setString(4, jTextFieldEmail.getText().trim());
-            ps.setInt(5, outPkg[0].id);
-            ps.setDate(6, Date.valueOf(startDate));
-            ps.setDate(7, Date.valueOf(endDate));
-            ps.setInt(8, intSelectedId);
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (memberManager.save(intSelectedId, jTextFieldCode.getText(), jTextFieldName.getText(),
+                    jTextFieldPhone.getText(), jTextFieldEmail.getText(), outPkg[0].getId(),
+                    outPkg[0].getDurationDays(), startDate) > 0) {
                 JOptionPane.showMessageDialog(this, "Cập nhật hội viên thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             if (e.getMessage() != null && e.getMessage().toLowerCase().contains("duplicate")) {
                 JOptionPane.showMessageDialog(this, "Mã QR/ID này đã tồn tại! Vui lòng chọn mã khác.");
@@ -643,15 +570,14 @@ public class MemberPanel extends javax.swing.JPanel {
             return;
         }
 
-        String sql = "DELETE FROM members WHERE id = ?";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, intSelectedId);
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (memberManager.delete(intSelectedId) > 0) {
                 JOptionPane.showMessageDialog(this, "Xóa hội viên thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
         }
@@ -695,7 +621,7 @@ public class MemberPanel extends javax.swing.JPanel {
         String pkgName = String.valueOf(model.getValueAt(row, 5));
         for (int i = 0; i < jComboBoxPackage.getItemCount(); i++) {
             Object item = jComboBoxPackage.getItemAt(i);
-            if (item instanceof PackageItem && ((PackageItem) item).name.equals(pkgName)) {
+            if (item instanceof GymPackage && ((GymPackage) item).getName().equals(pkgName)) {
                 jComboBoxPackage.setSelectedIndex(i);
                 break;
             }

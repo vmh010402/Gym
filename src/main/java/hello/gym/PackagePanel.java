@@ -1,9 +1,8 @@
 package hello.gym;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import hello.gym.manager.PackageManager;
+import hello.gym.model.GymPackage;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
@@ -14,6 +13,7 @@ public class PackagePanel extends javax.swing.JPanel {
 
     private int intSelectedId = 0;
     private DefaultTableModel model;
+    private final PackageManager packageManager = new PackageManager();
 
     public PackagePanel() {
         initComponents();
@@ -30,18 +30,15 @@ public class PackagePanel extends javax.swing.JPanel {
 
     public void loadData() {
         model.setRowCount(0);
-        String sql = "SELECT id, name, type, duration_days, price, description FROM packages ORDER BY id DESC";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
+        try {
+            for (GymPackage gymPackage : packageManager.getPackages(true)) {
                 model.addRow(new Object[]{
-                    rs.getInt("id"),
-                    rs.getString("name"),
-                    rs.getString("type"),
-                    rs.getInt("duration_days"),
-                    String.format("%,.0f", rs.getDouble("price")),
-                    rs.getString("description")
+                    gymPackage.getId(),
+                    gymPackage.getName(),
+                    gymPackage.getType(),
+                    gymPackage.getDurationDays(),
+                    String.format("%,.0f", gymPackage.getPrice()),
+                    gymPackage.getDescription()
                 });
             }
         } catch (SQLException e) {
@@ -249,19 +246,14 @@ public class PackagePanel extends javax.swing.JPanel {
         String type = String.valueOf(jComboBoxType.getSelectedItem());
         String desc = jTextFieldDescription.getText().trim();
 
-        String sql = "INSERT INTO packages (name, type, duration_days, price, description) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, name);
-            ps.setString(2, type);
-            ps.setInt(3, duration[0]);
-            ps.setDouble(4, price[0]);
-            ps.setString(5, desc);
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (packageManager.save(0, name, type, duration[0], price[0], desc) > 0) {
                 JOptionPane.showMessageDialog(this, "Thêm gói tập thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
         }
@@ -281,20 +273,14 @@ public class PackagePanel extends javax.swing.JPanel {
         String type = String.valueOf(jComboBoxType.getSelectedItem());
         String desc = jTextFieldDescription.getText().trim();
 
-        String sql = "UPDATE packages SET name = ?, type = ?, duration_days = ?, price = ?, description = ? WHERE id = ?";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, name);
-            ps.setString(2, type);
-            ps.setInt(3, duration[0]);
-            ps.setDouble(4, price[0]);
-            ps.setString(5, desc);
-            ps.setInt(6, intSelectedId);
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (packageManager.save(intSelectedId, name, type, duration[0], price[0], desc) > 0) {
                 JOptionPane.showMessageDialog(this, "Cập nhật gói tập thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
         }
@@ -315,15 +301,14 @@ public class PackagePanel extends javax.swing.JPanel {
             return;
         }
 
-        String sql = "DELETE FROM packages WHERE id = ?";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, intSelectedId);
-            if (ps.executeUpdate() > 0) {
+        try {
+            if (packageManager.delete(intSelectedId) > 0) {
                 JOptionPane.showMessageDialog(this, "Xóa gói tập thành công!");
                 clearFields();
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
         }

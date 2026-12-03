@@ -1,13 +1,16 @@
 package hello.gym;
 
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import hello.gym.manager.ExpiryManager;
+import hello.gym.manager.ExpiryManager.ExpiryEntry;
+import hello.gym.manager.ExpiryManager.ExpirySummary;
+import hello.gym.manager.ExpiryManager.Renewal;
+import hello.gym.manager.PackageManager;
+import hello.gym.model.GymPackage;
+import hello.gym.model.Member;
 
 /**
  * Tab Theo dõi Hạn thẻ và Gia hạn thẻ nhanh.
@@ -18,6 +21,8 @@ public class ExpiryPanel extends javax.swing.JPanel {
     private LocalDate selectedStartDate = null;
     private LocalDate selectedEndDate = null;
     private DefaultTableModel model;
+    private final ExpiryManager expiryManager = new ExpiryManager();
+    private final PackageManager packageManager = new PackageManager();
 
     public ExpiryPanel() {
         initComponents();
@@ -35,7 +40,15 @@ public class ExpiryPanel extends javax.swing.JPanel {
 
     public void loadPackages() {
         try {
-            MemberPanel.populatePackageCombo(jComboBoxRenewPackage);
+            Object previous = jComboBoxRenewPackage.getSelectedItem();
+            int previousId = previous instanceof GymPackage ? ((GymPackage) previous).getId() : -1;
+            jComboBoxRenewPackage.removeAllItems();
+            for (GymPackage gymPackage : packageManager.getPackages(false)) {
+                jComboBoxRenewPackage.addItem(gymPackage);
+                if (gymPackage.getId() == previousId) {
+                    jComboBoxRenewPackage.setSelectedItem(gymPackage);
+                }
+            }
         } catch (SQLException e) {
             MainForm.showDbError(this, e, true);
         }
@@ -45,57 +58,25 @@ public class ExpiryPanel extends javax.swing.JPanel {
         model.setRowCount(0);
         String filter = String.valueOf(jComboBoxStatusFilter.getSelectedItem());
 
-        int total = 0;
-        int active = 0;
-        int expiringSoon = 0;
-        int expired = 0;
-
-        String sql = "SELECT m.id, m.member_code, m.name, m.phone, "
-                + "COALESCE(p.name, 'Chưa đăng ký') AS package_name, m.start_date, m.end_date "
-                + "FROM members m LEFT JOIN packages p ON m.package_id = p.id "
-                + "ORDER BY m.end_date ASC";
-
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                LocalDate startDate = rs.getDate("start_date").toLocalDate();
-                LocalDate endDate = rs.getDate("end_date").toLocalDate();
-                long daysLeft = MainForm.getDaysRemaining(endDate);
-                String status = MainForm.getCardStatus(endDate);
-
-                total++;
-                if (daysLeft < 0) {
-                    expired++;
-                } else if (daysLeft <= 7) {
-                    expiringSoon++;
-                    active++;
-                } else {
-                    active++;
-                }
-
-                boolean match = "Tất cả".equals(filter)
-                        || ("Còn hạn".equals(filter) && daysLeft >= 0)
-                        || ("Sắp hết hạn (<= 7 ngày)".equals(filter) && daysLeft >= 0 && daysLeft <= 7)
-                        || ("Đã hết hạn".equals(filter) && daysLeft < 0);
-
-                if (match) {
-                    model.addRow(new Object[]{
-                        rs.getInt("id"),
-                        rs.getString("member_code"),
-                        rs.getString("name"),
-                        rs.getString("phone"),
-                        rs.getString("package_name"),
-                        startDate.toString(),
-                        endDate.toString(),
-                        daysLeft,
-                        status
-                    });
-                }
+        try {
+            ExpirySummary summary = expiryManager.getMembers(filter);
+            for (ExpiryEntry entry : summary.getEntries()) {
+                Member member = entry.getMember();
+                model.addRow(new Object[]{
+                    member.getId(),
+                    member.getMemberCode(),
+                    member.getName(),
+                    member.getPhone(),
+                    member.getPackageName(),
+                    member.getStartDate().toString(),
+                    member.getEndDate().toString(),
+                    entry.getDaysLeft(),
+                    entry.getStatus()
+                });
             }
             jLabelSummary.setText(String.format(
                     "Tổng hội viên: %d | Còn hạn: %d | Sắp hết hạn (<= 7 ngày): %d | Đã hết hạn: %d",
-                    total, active, expiringSoon, expired
+                    summary.getTotal(), summary.getActive(), summary.getExpiringSoon(), summary.getExpired()
             ));
         } catch (SQLException e) {
             MainForm.showDbError(this, e, true);
@@ -252,34 +233,18 @@ public class ExpiryPanel extends javax.swing.JPanel {
             return;
         }
         Object selected = jComboBoxRenewPackage.getSelectedItem();
-        if (!(selected instanceof MemberPanel.PackageItem)) {
+        if (!(selected instanceof GymPackage)) {
             JOptionPane.showMessageDialog(this, "Chưa có gói tập nào để gia hạn!");
             return;
         }
-        MemberPanel.PackageItem pkg = (MemberPanel.PackageItem) selected;
-
-        LocalDate today = LocalDate.now();
-        LocalDate newStart;
-        LocalDate newEnd;
-        if (selectedEndDate.isBefore(today)) {
-            newStart = today;
-            newEnd = today.plusDays(pkg.durationDays);
-        } else {
-            newStart = selectedStartDate;
-            newEnd = selectedEndDate.plusDays(pkg.durationDays);
-        }
-
-        String sql = "UPDATE members SET package_id = ?, start_date = ?, end_date = ? WHERE id = ?";
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, pkg.id);
-            ps.setDate(2, Date.valueOf(newStart));
-            ps.setDate(3, Date.valueOf(newEnd));
-            ps.setInt(4, selectedMemberId);
-            if (ps.executeUpdate() > 0) {
+        GymPackage pkg = (GymPackage) selected;
+        try {
+            Renewal renewal = expiryManager.renew(selectedMemberId, selectedStartDate, selectedEndDate, pkg);
+            if (renewal != null) {
                 JOptionPane.showMessageDialog(
                         this,
-                        "Gia hạn thẻ thành công!\nGói mới: " + pkg.name + "\nNgày hết hạn mới: " + newEnd
+                        "Gia hạn thẻ thành công!\nGói mới: " + pkg.getName()
+                                + "\nNgày hết hạn mới: " + renewal.getEndDate()
                 );
                 selectedMemberId = 0;
                 selectedStartDate = null;
@@ -287,6 +252,8 @@ public class ExpiryPanel extends javax.swing.JPanel {
                 jLabelSelectedMember.setText("Chưa chọn hội viên");
                 loadData();
             }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
         }

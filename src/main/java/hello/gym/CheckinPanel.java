@@ -1,15 +1,14 @@
 package hello.gym;
 
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import hello.gym.manager.CheckinManager;
+import hello.gym.manager.CheckinManager.CheckinOutcome;
+import hello.gym.model.CheckinLog;
+import hello.gym.model.Member;
 
 /**
  * Tab Điểm danh hội viên bằng mã QR / ID.
@@ -18,6 +17,7 @@ public class CheckinPanel extends javax.swing.JPanel {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private DefaultTableModel model;
+    private final CheckinManager checkinManager = new CheckinManager();
 
     public CheckinPanel() {
         initComponents();
@@ -36,31 +36,17 @@ public class CheckinPanel extends javax.swing.JPanel {
     public void loadData() {
         model.setRowCount(0);
         boolean todayOnly = "Hôm nay".equals(jComboBoxFilter.getSelectedItem());
-
-        String sql = "SELECT c.id, m.member_code, m.name, COALESCE(p.name, 'Không có') AS package_name, "
-                + "c.checkin_time, c.status, c.note "
-                + "FROM checkins c "
-                + "JOIN members m ON c.member_id = m.id "
-                + "LEFT JOIN packages p ON m.package_id = p.id ";
-        if (todayOnly) {
-            sql += "WHERE DATE(c.checkin_time) = CURDATE() ";
-        }
-        sql += "ORDER BY c.checkin_time DESC, c.id DESC";
-
-        try (Connection conn = MainForm.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Timestamp ts = rs.getTimestamp("checkin_time");
-                String timeStr = ts != null ? ts.toLocalDateTime().format(TIME_FMT) : "";
+        try {
+            for (CheckinLog log : checkinManager.getHistory(todayOnly)) {
+                String timeStr = log.getCheckinTime() == null ? "" : log.getCheckinTime().format(TIME_FMT);
                 model.addRow(new Object[]{
-                    rs.getInt("id"),
-                    rs.getString("member_code"),
-                    rs.getString("name"),
-                    rs.getString("package_name"),
+                    log.getId(),
+                    log.getMemberCode(),
+                    log.getMemberName(),
+                    log.getPackageName(),
                     timeStr,
-                    rs.getString("status"),
-                    rs.getString("note")
+                    log.getStatus(),
+                    log.getNote()
                 });
             }
         } catch (SQLException e) {
@@ -76,72 +62,30 @@ public class CheckinPanel extends javax.swing.JPanel {
             return;
         }
 
-        String baseSql = "SELECT m.id, m.member_code, m.name, m.end_date, "
-                + "COALESCE(p.name, 'Chưa đăng ký') AS package_name "
-                + "FROM members m LEFT JOIN packages p ON m.package_id = p.id ";
-
-        try (Connection conn = MainForm.getConnection()) {
-            int memberId = -1;
-            String memberCode = "";
-            String memberName = "";
-            String packageName = "";
-            LocalDate endDate = null;
-
-            try (PreparedStatement ps = conn.prepareStatement(baseSql + "WHERE m.member_code = ?")) {
-                ps.setString(1, code);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        memberId = rs.getInt("id");
-                        memberCode = rs.getString("member_code");
-                        memberName = rs.getString("name");
-                        packageName = rs.getString("package_name");
-                        endDate = rs.getDate("end_date").toLocalDate();
-                    }
-                }
-            }
-
-            if (memberId == -1 && code.matches("\\d+")) {
-                try (PreparedStatement ps = conn.prepareStatement(baseSql + "WHERE m.id = ?")) {
-                    ps.setInt(1, Integer.parseInt(code));
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            memberId = rs.getInt("id");
-                            memberCode = rs.getString("member_code");
-                            memberName = rs.getString("name");
-                            packageName = rs.getString("package_name");
-                            endDate = rs.getDate("end_date").toLocalDate();
-                        }
-                    }
-                }
-            }
-
-            if (memberId == -1) {
-                setResultBanner(
-                        new Color(255, 235, 238),
-                        new Color(183, 28, 28),
+        try {
+            CheckinOutcome outcome = checkinManager.checkIn(code);
+            if (outcome == null) {
+                setResultBanner(new Color(255, 235, 238), new Color(183, 28, 28),
                         "KHÔNG TÌM THẤY HỘI VIÊN",
-                        "Không có hội viên nào khớp với mã: " + code
-                );
+                        "Không có hội viên nào khớp với mã: " + code);
                 jTextFieldScanCode.selectAll();
                 jTextFieldScanCode.requestFocusInWindow();
                 return;
             }
-
-            long daysLeft = MainForm.getDaysRemaining(endDate);
-            String status;
-            String note;
+            Member member = outcome.getMember();
+            String memberCode = member.getMemberCode();
+            String memberName = member.getName();
+            String packageName = member.getPackageName();
+            long daysLeft = outcome.getDaysLeft();
 
             if (daysLeft < 0) {
-                status = "Từ chối (Hết hạn)";
-                note = "Thẻ đã hết hạn " + Math.abs(daysLeft) + " ngày";
                 setResultBanner(
                         new Color(255, 235, 238),
                         new Color(183, 28, 28),
                         "TỪ CHỐI - THẺ ĐÃ HẾT HẠN (" + memberCode + ")",
                         "Hội viên: " + memberName + " | Gói: " + packageName
-                                + " | Hết hạn ngày: " + endDate + " (" + note + ")"
+                                + " | Hết hạn ngày: " + member.getEndDate() + " (" + outcome.getNote() + ")"
                 );
-                insertCheckin(conn, memberId, status, note);
                 loadData();
                 JOptionPane.showMessageDialog(
                         this,
@@ -151,11 +95,6 @@ public class CheckinPanel extends javax.swing.JPanel {
                         JOptionPane.WARNING_MESSAGE
                 );
             } else {
-                status = "Hợp lệ";
-                note = daysLeft <= 7
-                        ? "Sắp hết hạn (còn " + daysLeft + " ngày)"
-                        : "Còn " + daysLeft + " ngày";
-
                 Color bg = daysLeft <= 7 ? new Color(255, 248, 225) : new Color(232, 245, 233);
                 Color fg = daysLeft <= 7 ? new Color(230, 81, 0) : new Color(27, 94, 32);
 
@@ -164,26 +103,17 @@ public class CheckinPanel extends javax.swing.JPanel {
                         fg,
                         "ĐIỂM DANH THÀNH CÔNG (" + memberCode + ")",
                         "Hội viên: " + memberName + " | Gói: " + packageName
-                                + " | Hạn thẻ: " + endDate + " (" + note + ")"
+                                + " | Hạn thẻ: " + member.getEndDate() + " (" + outcome.getNote() + ")"
                 );
-                insertCheckin(conn, memberId, status, note);
                 loadData();
             }
 
             jTextFieldScanCode.setText("");
             jTextFieldScanCode.requestFocusInWindow();
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         } catch (SQLException e) {
             MainForm.showDbError(this, e, false);
-        }
-    }
-
-    private void insertCheckin(Connection conn, int memberId, String status, String note) throws SQLException {
-        String sql = "INSERT INTO checkins (member_id, status, note) VALUES (?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, memberId);
-            ps.setString(2, status);
-            ps.setString(3, note);
-            ps.executeUpdate();
         }
     }
 

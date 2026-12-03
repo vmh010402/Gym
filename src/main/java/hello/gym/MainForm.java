@@ -1,21 +1,12 @@
 package hello.gym;
 
 import java.awt.Component;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import javax.swing.JOptionPane;
 
 /**
  * Cửa sổ chính chứa 4 tab chức năng quản lý phòng tập Gym / Yoga.
  */
 public class MainForm extends javax.swing.JFrame {
-
-    public static final String DB_URL = "jdbc:mysql://localhost/gym_db?useUnicode=true&characterEncoding=UTF-8&connectTimeout=3000&socketTimeout=5000";
-    public static final String DB_USER = "root";
-    public static final String DB_PASSWORD = "";
 
     private static boolean initialDbErrorShown = false;
     private boolean isReady = false;
@@ -60,11 +51,7 @@ public class MainForm extends javax.swing.JFrame {
         }
     }
 
-    public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
-    }
-
-    public static void showDbError(Component parent, SQLException ex, boolean isAutoLoad) {
+    public static void showDbError(Component parent, Exception ex, boolean isAutoLoad) {
         if (isAutoLoad && initialDbErrorShown) {
             return;
         }
@@ -79,21 +66,6 @@ public class MainForm extends javax.swing.JFrame {
                 "Lỗi cơ sở dữ liệu",
                 JOptionPane.ERROR_MESSAGE
         );
-    }
-
-    public static long getDaysRemaining(LocalDate endDate) {
-        return ChronoUnit.DAYS.between(LocalDate.now(), endDate);
-    }
-
-    public static String getCardStatus(LocalDate endDate) {
-        long days = getDaysRemaining(endDate);
-        if (days < 0) {
-            return "Đã hết hạn";
-        }
-        if (days <= 7) {
-            return "Sắp hết hạn (" + days + " ngày)";
-        }
-        return "Còn hạn (" + days + " ngày)";
     }
 
     /**

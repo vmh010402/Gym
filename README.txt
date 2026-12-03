@@ -12,7 +12,7 @@ HỆ THỐNG QUẢN LÝ PHÒNG TẬP GYM / YOGA
 
 2. Biên dịch và chạy bằng javac (giống guide.txt):
    cd D:\1211java\gym
-   javac -encoding UTF-8 -d out src\main\java\hello\gym\*.java
+   javac -encoding UTF-8 -d out -sourcepath src\main\java src\main\java\hello\gym\App.java
    java -cp "out;lib/*" hello.gym.App
 
 3. Hoặc chạy bằng Maven:
