@@ -1,6 +1,7 @@
 package hello.gym.manager;
 
 import hello.gym.dao.ExpiryDAO;
+import hello.gym.dao.MemberDAO;
 import hello.gym.model.GymPackage;
 import hello.gym.model.Member;
 import java.sql.SQLException;
@@ -10,6 +11,7 @@ import java.util.List;
 
 public class ExpiryManager {
     private final ExpiryDAO expiryDAO = new ExpiryDAO();
+    private final MemberDAO memberDAO = new MemberDAO();
     private final MemberManager memberManager = new MemberManager();
 
     public ExpirySummary getMembers(String filter) throws SQLException {
@@ -38,19 +40,35 @@ public class ExpiryManager {
         return new ExpirySummary(entries, total, active, expiringSoon, expired);
     }
 
-    public Renewal renew(int memberId, LocalDate startDate, LocalDate endDate,
-            GymPackage gymPackage) throws SQLException {
-        if (memberId <= 0 || endDate == null || gymPackage == null) {
+    public RenewalPreview previewRenewal(int memberId, GymPackage gymPackage) throws SQLException {
+        if (memberId <= 0 || gymPackage == null || gymPackage.getDurationDays() <= 0) {
             throw new IllegalArgumentException("Vui lòng chọn hội viên và gói tập hợp lệ.");
         }
+        Member member = memberDAO.findById(memberId);
+        if (member == null) {
+            throw new IllegalArgumentException("Không tìm thấy hội viên trong hệ thống.");
+        }
         LocalDate today = LocalDate.now();
-        LocalDate newStart = endDate.isBefore(today) ? today : startDate;
-        LocalDate newEnd = (endDate.isBefore(today) ? today : endDate)
-                .plusDays(gymPackage.getDurationDays());
-        if (expiryDAO.renew(memberId, gymPackage.getId(), newStart, newEnd) > 0) {
-            return new Renewal(newStart, newEnd);
+        LocalDate currentEnd = member.getEndDate();
+        long daysLeft = memberManager.getDaysRemaining(currentEnd);
+        boolean active = daysLeft >= 0;
+        LocalDate newStart = active ? (member.getStartDate() != null ? member.getStartDate() : today) : today;
+        LocalDate newEnd = (active ? currentEnd : today).plusDays(gymPackage.getDurationDays());
+        boolean differentPackage = member.getPackageId() == null || !member.getPackageId().equals(gymPackage.getId());
+        return new RenewalPreview(member, gymPackage, daysLeft, active, differentPackage, newStart, newEnd);
+    }
+
+    public Renewal renew(int memberId, GymPackage gymPackage) throws SQLException {
+        RenewalPreview preview = previewRenewal(memberId, gymPackage);
+        if (expiryDAO.renew(memberId, gymPackage.getId(), preview.getNewStart(), preview.getNewEnd()) > 0) {
+            return new Renewal(preview.getNewStart(), preview.getNewEnd());
         }
         return null;
+    }
+
+    public Renewal renew(int memberId, LocalDate startDate, LocalDate endDate,
+            GymPackage gymPackage) throws SQLException {
+        return renew(memberId, gymPackage);
     }
 
     public static final class ExpiryEntry {
@@ -102,5 +120,58 @@ public class ExpiryManager {
 
         public LocalDate getStartDate() { return startDate; }
         public LocalDate getEndDate() { return endDate; }
+    }
+
+    public static final class RenewalPreview {
+        private final Member member;
+        private final GymPackage gymPackage;
+        private final long daysLeft;
+        private final boolean active;
+        private final boolean differentPackage;
+        private final LocalDate newStart;
+        private final LocalDate newEnd;
+
+        public RenewalPreview(Member member, GymPackage gymPackage, long daysLeft,
+                boolean active, boolean differentPackage, LocalDate newStart, LocalDate newEnd) {
+            this.member = member;
+            this.gymPackage = gymPackage;
+            this.daysLeft = daysLeft;
+            this.active = active;
+            this.differentPackage = differentPackage;
+            this.newStart = newStart;
+            this.newEnd = newEnd;
+        }
+
+        public Member getMember() { return member; }
+        public GymPackage getGymPackage() { return gymPackage; }
+        public long getDaysLeft() { return daysLeft; }
+        public boolean isActive() { return active; }
+        public boolean isDifferentPackage() { return differentPackage; }
+        public LocalDate getNewStart() { return newStart; }
+        public LocalDate getNewEnd() { return newEnd; }
+
+        public String buildConfirmMessage() {
+            String memberLabel = member.getMemberCode() + " - " + member.getName();
+            if (active) {
+                StringBuilder sb = new StringBuilder();
+                sb.append("Hội viên: ").append(memberLabel).append("\n");
+                sb.append("Thẻ hiện tại vẫn còn ").append(daysLeft).append(" ngày (hết hạn: ")
+                        .append(member.getEndDate()).append(")\n");
+                sb.append("Gói hiện tại: ").append(member.getPackageName()).append("\n");
+                sb.append("Gói đăng ký thêm: ").append(gymPackage.getName())
+                        .append(" (+").append(gymPackage.getDurationDays()).append(" ngày)\n");
+                if (differentPackage) {
+                    sb.append("Lưu ý: Gói mới khác gói hiện tại, hệ thống sẽ chuyển sang gói mới và cộng dồn thời hạn.\n");
+                }
+                sb.append("Ngày hết hạn mới sau khi cộng dồn: ").append(newEnd).append("\n\n");
+                sb.append("Bạn có chắc chắn muốn cộng dồn thời hạn thẻ?");
+                return sb.toString();
+            }
+            return "Hội viên: " + memberLabel + "\n"
+                    + "Thẻ đã hết hạn " + Math.abs(daysLeft) + " ngày (hết hạn cũ: " + member.getEndDate() + ")\n"
+                    + "Gói gia hạn: " + gymPackage.getName() + " (" + gymPackage.getDurationDays() + " ngày)\n"
+                    + "Thời hạn mới: " + newStart + " -> " + newEnd + "\n\n"
+                    + "Xác nhận gia hạn thẻ cho hội viên này?";
+        }
     }
 }

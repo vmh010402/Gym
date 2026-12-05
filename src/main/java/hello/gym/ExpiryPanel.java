@@ -8,6 +8,7 @@ import hello.gym.manager.ExpiryManager;
 import hello.gym.manager.ExpiryManager.ExpiryEntry;
 import hello.gym.manager.ExpiryManager.ExpirySummary;
 import hello.gym.manager.ExpiryManager.Renewal;
+import hello.gym.manager.ExpiryManager.RenewalPreview;
 import hello.gym.manager.PackageManager;
 import hello.gym.model.GymPackage;
 import hello.gym.model.Member;
@@ -228,7 +229,7 @@ public class ExpiryPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_jTableExpiryMouseClicked
 
     private void jButtonRenewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonRenewActionPerformed
-        if (selectedMemberId <= 0 || selectedEndDate == null) {
+        if (selectedMemberId <= 0) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn một hội viên trong bảng để gia hạn!");
             return;
         }
@@ -239,11 +240,23 @@ public class ExpiryPanel extends javax.swing.JPanel {
         }
         GymPackage pkg = (GymPackage) selected;
         try {
-            Renewal renewal = expiryManager.renew(selectedMemberId, selectedStartDate, selectedEndDate, pkg);
+            RenewalPreview preview = expiryManager.previewRenewal(selectedMemberId, pkg);
+            int confirm = JOptionPane.showConfirmDialog(
+                    this,
+                    preview.buildConfirmMessage(),
+                    preview.isActive() ? "Xác nhận cộng dồn hạn thẻ" : "Xác nhận gia hạn thẻ",
+                    JOptionPane.YES_NO_OPTION,
+                    preview.isActive() ? JOptionPane.WARNING_MESSAGE : JOptionPane.QUESTION_MESSAGE
+            );
+            if (confirm != JOptionPane.YES_OPTION) {
+                return;
+            }
+            Renewal renewal = expiryManager.renew(selectedMemberId, pkg);
             if (renewal != null) {
                 JOptionPane.showMessageDialog(
                         this,
                         "Gia hạn thẻ thành công!\nGói mới: " + pkg.getName()
+                                + "\nNgày bắt đầu: " + renewal.getStartDate()
                                 + "\nNgày hết hạn mới: " + renewal.getEndDate()
                 );
                 selectedMemberId = 0;

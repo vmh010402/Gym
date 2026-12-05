@@ -26,6 +26,9 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
+import hello.gym.manager.ExpiryManager;
+import hello.gym.manager.ExpiryManager.Renewal;
+import hello.gym.manager.ExpiryManager.RenewalPreview;
 import hello.gym.manager.MemberManager;
 import hello.gym.manager.PackageManager;
 import hello.gym.model.GymPackage;
@@ -39,6 +42,7 @@ public class MemberPanel extends javax.swing.JPanel {
     private int intSelectedId = 0;
     private DefaultTableModel model;
     private final MemberManager memberManager = new MemberManager();
+    private final ExpiryManager expiryManager = new ExpiryManager();
 
     public MemberPanel() {
         initComponents();
@@ -508,6 +512,32 @@ public class MemberPanel extends javax.swing.JPanel {
             return;
         }
         try {
+            Member existing = memberManager.findExistingMember(jTextFieldCode.getText(), jTextFieldPhone.getText());
+            if (existing != null) {
+                RenewalPreview preview = expiryManager.previewRenewal(existing.getId(), outPkg[0]);
+                String msg = "Hội viên đã tồn tại trong hệ thống (trùng Mã QR/ID hoặc SĐT)!\n\n"
+                        + preview.buildConfirmMessage();
+                int confirm = JOptionPane.showConfirmDialog(
+                        this,
+                        msg,
+                        "Hội viên đã tồn tại - Đăng ký thêm / Gia hạn",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
+                if (confirm == JOptionPane.YES_OPTION) {
+                    Renewal renewal = expiryManager.renew(existing.getId(), outPkg[0]);
+                    if (renewal != null) {
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Đã gia hạn / cộng dồn thẻ cho hội viên " + existing.getName()
+                                        + "\nNgày hết hạn mới: " + renewal.getEndDate()
+                        );
+                        clearFields();
+                        loadData();
+                    }
+                }
+                return;
+            }
             if (memberManager.save(0, jTextFieldCode.getText(), jTextFieldName.getText(),
                     jTextFieldPhone.getText(), jTextFieldEmail.getText(), outPkg[0].getId(),
                     outPkg[0].getDurationDays(), startDate) > 0) {
@@ -537,6 +567,21 @@ public class MemberPanel extends javax.swing.JPanel {
             return;
         }
         try {
+            Member existing = memberManager.findById(intSelectedId);
+            if (existing != null && memberManager.getDaysRemaining(existing.getEndDate()) >= 0
+                    && (existing.getPackageId() == null || !existing.getPackageId().equals(outPkg[0].getId()))) {
+                RenewalPreview preview = expiryManager.previewRenewal(existing.getId(), outPkg[0]);
+                int confirm = JOptionPane.showConfirmDialog(
+                        this,
+                        preview.buildConfirmMessage(),
+                        "Xác nhận đổi gói & cộng dồn hạn thẻ",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
+                if (confirm != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
             if (memberManager.save(intSelectedId, jTextFieldCode.getText(), jTextFieldName.getText(),
                     jTextFieldPhone.getText(), jTextFieldEmail.getText(), outPkg[0].getId(),
                     outPkg[0].getDurationDays(), startDate) > 0) {

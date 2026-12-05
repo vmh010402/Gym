@@ -49,6 +49,13 @@ public class MemberDAO {
         return findOne("WHERE m.member_code = ?", code, false);
     }
 
+    public Member findByPhone(String phone) throws SQLException {
+        if (phone == null || phone.trim().isEmpty()) {
+            return null;
+        }
+        return findOne("WHERE m.phone = ? ORDER BY m.end_date DESC LIMIT 1", phone.trim(), false);
+    }
+
     public Member findById(int id) throws SQLException {
         return findOne("WHERE m.id = ?", id, true);
     }

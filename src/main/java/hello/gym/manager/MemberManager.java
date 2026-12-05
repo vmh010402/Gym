@@ -19,6 +19,26 @@ public class MemberManager {
         return memberDAO.findAll(keyword == null ? "" : keyword.trim());
     }
 
+    public Member findById(int id) throws SQLException {
+        return id > 0 ? memberDAO.findById(id) : null;
+    }
+
+    public Member findExistingMember(String code, String phone) throws SQLException {
+        if (code != null && !code.trim().isEmpty()) {
+            Member byCode = memberDAO.findByCode(code.trim());
+            if (byCode != null) {
+                return byCode;
+            }
+        }
+        if (phone != null && !phone.trim().isEmpty()) {
+            Member byPhone = memberDAO.findByPhone(phone.trim());
+            if (byPhone != null) {
+                return byPhone;
+            }
+        }
+        return null;
+    }
+
     public int save(int id, String code, String name, String phone, String email,
             int packageId, int durationDays, LocalDate startDate) throws SQLException {
         if (code == null || code.trim().isEmpty()) {
@@ -30,9 +50,36 @@ public class MemberManager {
         if (packageId <= 0 || durationDays <= 0 || startDate == null) {
             throw new IllegalArgumentException("Thông tin gói tập hoặc ngày bắt đầu không hợp lệ.");
         }
+        if (id <= 0) {
+            Member member = new Member(0, code.trim(), name.trim(), phone, email, packageId,
+                    startDate, calculateEndDate(startDate, durationDays));
+            return memberDAO.insert(member);
+        }
+
+        Member existing = memberDAO.findById(id);
+        if (existing == null) {
+            throw new IllegalArgumentException("Không tìm thấy hội viên cần cập nhật.");
+        }
+        boolean samePackage = existing.getPackageId() != null && existing.getPackageId().equals(packageId);
+        boolean sameStartDate = existing.getStartDate() != null && existing.getStartDate().equals(startDate);
+        boolean active = getDaysRemaining(existing.getEndDate()) >= 0;
+
+        LocalDate finalStartDate;
+        LocalDate finalEndDate;
+        if (samePackage && sameStartDate) {
+            finalStartDate = existing.getStartDate();
+            finalEndDate = existing.getEndDate();
+        } else if (!samePackage && active) {
+            finalStartDate = existing.getStartDate() != null ? existing.getStartDate() : startDate;
+            finalEndDate = existing.getEndDate().plusDays(durationDays);
+        } else {
+            finalStartDate = startDate;
+            finalEndDate = calculateEndDate(startDate, durationDays);
+        }
+
         Member member = new Member(id, code.trim(), name.trim(), phone, email, packageId,
-                startDate, calculateEndDate(startDate, durationDays));
-        return id > 0 ? memberDAO.update(member) : memberDAO.insert(member);
+                finalStartDate, finalEndDate);
+        return memberDAO.update(member);
     }
 
     public int delete(int id) throws SQLException {
