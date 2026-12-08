@@ -144,6 +144,7 @@ public class CheckinPanel extends javax.swing.JPanel {
         jButtonReload = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTableCheckins = new javax.swing.JTable();
+        ButtonCheckQR = new javax.swing.JButton();
 
         jLabelHint.setText("Nhập hoặc quét Mã QR / ID hội viên (ví dụ: GYM001) rồi nhấn Enter hoặc bấm Điểm danh:");
 
@@ -170,7 +171,7 @@ public class CheckinPanel extends javax.swing.JPanel {
                 .addGap(12, 12, 12)
                 .addGroup(jPanelResultLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabelResultStatus, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jLabelResultDetail, javax.swing.GroupLayout.DEFAULT_SIZE, 850, Short.MAX_VALUE))
+                    .addComponent(jLabelResultDetail, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(12, 12, 12))
         );
         jPanelResultLayout.setVerticalGroup(
@@ -212,6 +213,10 @@ public class CheckinPanel extends javax.swing.JPanel {
         });
         jScrollPane1.setViewportView(jTableCheckins);
 
+        ButtonCheckQR.setFont(new java.awt.Font("SansSerif", 1, 14)); // NOI18N
+        ButtonCheckQR.setText("quét QR");
+        ButtonCheckQR.addActionListener(this::ButtonCheckQRActionPerformed);
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -219,33 +224,38 @@ public class CheckinPanel extends javax.swing.JPanel {
             .addGroup(layout.createSequentialGroup()
                 .addGap(20, 20, 20)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jPanelResult, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jScrollPane1)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jTextFieldScanCode)
-                        .addGap(12, 12, 12)
-                        .addComponent(jButtonCheckin, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabelHint)
+                            .addComponent(jPanelResult, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jScrollPane1)
                             .addGroup(layout.createSequentialGroup()
                                 .addComponent(jLabelFilter)
                                 .addGap(10, 10, 10)
                                 .addComponent(jComboBoxFilter, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addGap(12, 12, 12)
-                                .addComponent(jButtonReload)))
-                        .addGap(0, 0, Short.MAX_VALUE)))
-                .addGap(20, 20, 20))
+                                .addComponent(jButtonReload)
+                                .addGap(0, 0, Short.MAX_VALUE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(jTextFieldScanCode)
+                                .addGap(18, 18, 18)
+                                .addComponent(jButtonCheckin, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(ButtonCheckQR, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(14, 14, 14))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jLabelHint)
+                        .addGap(119, 427, Short.MAX_VALUE))))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addGap(16, 16, 16)
                 .addComponent(jLabelHint)
-                .addGap(8, 8, 8)
+                .addGap(18, 18, 18)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jTextFieldScanCode, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButtonCheckin, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButtonCheckin, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(ButtonCheckQR, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(12, 12, 12)
                 .addComponent(jPanelResult, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(14, 14, 14)
@@ -254,7 +264,7 @@ public class CheckinPanel extends javax.swing.JPanel {
                     .addComponent(jComboBoxFilter, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButtonReload))
                 .addGap(10, 10, 10)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 320, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 310, Short.MAX_VALUE)
                 .addGap(18, 18, 18))
         );
     }// </editor-fold>//GEN-END:initComponents
@@ -275,7 +285,19 @@ public class CheckinPanel extends javax.swing.JPanel {
         loadData();
     }//GEN-LAST:event_jButtonReloadActionPerformed
 
+    private void ButtonCheckQRActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ButtonCheckQRActionPerformed
+    Camera cam = new Camera(this);
+    cam.setVisible(true);
+        
+    }//GEN-LAST:event_ButtonCheckQRActionPerformed
+
+    public void nhanDuLieu(String data) {
+        jTextFieldScanCode.setText(data);
+        performCheckin();
+    }
+    
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton ButtonCheckQR;
     private javax.swing.JButton jButtonCheckin;
     private javax.swing.JButton jButtonReload;
     private javax.swing.JComboBox<String> jComboBoxFilter;

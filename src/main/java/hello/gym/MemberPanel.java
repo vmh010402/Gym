@@ -1,5 +1,6 @@
 package hello.gym;
 
+import com.google.zxing.WriterException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -164,7 +165,7 @@ public class MemberPanel extends javax.swing.JPanel {
         }
     }
 
-    private void showMemberCardDialog() {
+    private void showMemberCardDialog() throws WriterException {
         int viewRow = jTableMembers.getSelectedRow();
         if (viewRow == -1) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn một hội viên trong bảng để xem thẻ QR!");
@@ -177,69 +178,10 @@ public class MemberPanel extends javax.swing.JPanel {
         String start = String.valueOf(model.getValueAt(row, 6));
         String end = String.valueOf(model.getValueAt(row, 7));
         String status = String.valueOf(model.getValueAt(row, 8));
-
-        JFrame owner = (JFrame) SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, "Thẻ Hội Viên - " + code, true);
-        dialog.setLayout(new BorderLayout(12, 12));
-        dialog.setSize(480, 290);
-        dialog.setLocationRelativeTo(this);
-
-        JPanel qrPanel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                drawQrMatrix((Graphics2D) g, code, getWidth(), getHeight());
-            }
-        };
-        qrPanel.setPreferredSize(new Dimension(190, 190));
-        qrPanel.setBackground(Color.WHITE);
-        qrPanel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
-
-        JPanel infoPanel = new JPanel(new GridBagLayout());
-        infoPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(4, 4, 4, 4);
-        gbc.anchor = GridBagConstraints.WEST;
-
-        JLabel lblTitle = new JLabel("THẺ HỘI VIÊN GYM / YOGA");
-        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
-        lblTitle.setForeground(new Color(0, 102, 153));
-
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        infoPanel.add(lblTitle, gbc);
-        gbc.gridwidth = 1;
-
-        String[][] rows = {
-            {"Mã QR / ID:", code},
-            {"Họ tên:", name},
-            {"Gói tập:", pkg},
-            {"Ngày bắt đầu:", start},
-            {"Ngày hết hạn:", end},
-            {"Trạng thái:", status}
-        };
-        for (int i = 0; i < rows.length; i++) {
-            gbc.gridx = 0; gbc.gridy = i + 1;
-            JLabel lblKey = new JLabel(rows[i][0]);
-            lblKey.setFont(new Font("SansSerif", Font.BOLD, 12));
-            infoPanel.add(lblKey, gbc);
-
-            gbc.gridx = 1;
-            infoPanel.add(new JLabel(rows[i][1]), gbc);
-        }
-
-        JPanel centerPanel = new JPanel(new BorderLayout(10, 10));
-        centerPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
-        centerPanel.add(qrPanel, BorderLayout.WEST);
-        centerPanel.add(infoPanel, BorderLayout.CENTER);
-
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnClose = new JButton("Đóng");
-        btnClose.addActionListener(e -> dialog.dispose());
-        bottomPanel.add(btnClose);
-
-        dialog.add(centerPanel, BorderLayout.CENTER);
-        dialog.add(bottomPanel, BorderLayout.SOUTH);
-        dialog.setVisible(true);
+        
+        MemberCard card = new MemberCard(code , name, pkg, start, end, status);
+        card.setVisible(true);
+        
     }
 
     private static void drawQrMatrix(Graphics2D g2, String code, int width, int height) {
@@ -633,7 +575,11 @@ public class MemberPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_jButtonClearActionPerformed
 
     private void jButtonShowQrActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonShowQrActionPerformed
-        showMemberCardDialog();
+        try {
+            showMemberCardDialog();
+        } catch (WriterException ex) {
+            System.getLogger(MemberPanel.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+        }
     }//GEN-LAST:event_jButtonShowQrActionPerformed
 
     private void jTextFieldSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextFieldSearchActionPerformed
