@@ -19,28 +19,33 @@
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace min="-2" pref="20" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
-                  <Component id="jPanelResult" max="32767" attributes="0"/>
-                  <Component id="jScrollPane1" max="32767" attributes="0"/>
-                  <Group type="102" attributes="0">
-                      <Component id="jTextFieldScanCode" max="32767" attributes="0"/>
-                      <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
-                      <Component id="jButtonCheckin" min="-2" pref="130" max="-2" attributes="0"/>
-                  </Group>
-                  <Group type="102" attributes="0">
+                  <Group type="102" alignment="0" attributes="0">
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="jLabelHint" min="-2" max="-2" attributes="0"/>
-                          <Group type="102" alignment="0" attributes="0">
+                          <Component id="jPanelResult" max="32767" attributes="0"/>
+                          <Component id="jScrollPane1" max="32767" attributes="0"/>
+                          <Group type="102" attributes="0">
                               <Component id="jLabelFilter" min="-2" max="-2" attributes="0"/>
                               <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
                               <Component id="jComboBoxFilter" min="-2" pref="140" max="-2" attributes="0"/>
                               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
                               <Component id="jButtonReload" min="-2" max="-2" attributes="0"/>
+                              <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                          </Group>
+                          <Group type="102" alignment="0" attributes="0">
+                              <Component id="jTextFieldScanCode" max="32767" attributes="0"/>
+                              <EmptySpace type="separate" max="-2" attributes="0"/>
+                              <Component id="jButtonCheckin" min="-2" pref="130" max="-2" attributes="0"/>
+                              <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+                              <Component id="ButtonCheckQR" min="-2" pref="130" max="-2" attributes="0"/>
                           </Group>
                       </Group>
-                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                      <EmptySpace min="-2" pref="14" max="-2" attributes="0"/>
+                  </Group>
+                  <Group type="102" alignment="0" attributes="0">
+                      <Component id="jLabelHint" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="119" pref="427" max="32767" attributes="0"/>
                   </Group>
               </Group>
-              <EmptySpace min="-2" pref="20" max="-2" attributes="0"/>
           </Group>
       </Group>
     </DimensionLayout>
@@ -49,10 +54,11 @@
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace min="-2" pref="16" max="-2" attributes="0"/>
               <Component id="jLabelHint" min="-2" max="-2" attributes="0"/>
-              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component id="jTextFieldScanCode" alignment="3" min="-2" pref="36" max="-2" attributes="0"/>
                   <Component id="jButtonCheckin" alignment="3" min="-2" pref="36" max="-2" attributes="0"/>
+                  <Component id="ButtonCheckQR" alignment="3" min="-2" pref="36" max="-2" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
               <Component id="jPanelResult" min="-2" max="-2" attributes="0"/>
@@ -63,7 +69,7 @@
                   <Component id="jButtonReload" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
-              <Component id="jScrollPane1" pref="320" max="32767" attributes="0"/>
+              <Component id="jScrollPane1" pref="310" max="32767" attributes="0"/>
               <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
           </Group>
       </Group>
@@ -72,7 +78,7 @@
   <SubComponents>
     <Component class="javax.swing.JLabel" name="jLabelHint">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Nhập hoặc quét Mã QR / ID hội viên (ví dụ: GYM001) rồi nhấn Enter hoặc bấm Điểm danh:"/>
+        <Property name="text" type="java.lang.String" value="Nh&#x1ead;p ho&#x1eb7;c qu&#xe9;t M&#xe3; QR / ID h&#x1ed9;i vi&#xea;n (v&#xed; d&#x1ee5;: GYM001) r&#x1ed3;i nh&#x1ea5;n Enter ho&#x1eb7;c b&#x1ea5;m &#x110;i&#x1ec3;m danh:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldScanCode">
@@ -90,7 +96,7 @@
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
           <Font name="SansSerif" size="14" style="1"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Điểm danh"/>
+        <Property name="text" type="java.lang.String" value="&#x110;i&#x1ec3;m danh"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonCheckinActionPerformed"/>
@@ -117,7 +123,7 @@
                   <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Component id="jLabelResultStatus" max="32767" attributes="0"/>
-                      <Component id="jLabelResultDetail" pref="850" max="32767" attributes="0"/>
+                      <Component id="jLabelResultDetail" max="32767" attributes="0"/>
                   </Group>
                   <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
               </Group>
@@ -141,27 +147,27 @@
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
               <Font name="SansSerif" size="14" style="1"/>
             </Property>
-            <Property name="text" type="java.lang.String" value="Sẵn sàng quét thẻ hội viên..."/>
+            <Property name="text" type="java.lang.String" value="S&#x1eb5;n s&#xe0;ng qu&#xe9;t th&#x1ebb; h&#x1ed9;i vi&#xea;n..."/>
           </Properties>
         </Component>
         <Component class="javax.swing.JLabel" name="jLabelResultDetail">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Thông tin hội viên và hạn thẻ sẽ hiển thị tại đây."/>
+            <Property name="text" type="java.lang.String" value="Th&#xf4;ng tin h&#x1ed9;i vi&#xea;n v&#xe0; h&#x1ea1;n th&#x1ebb; s&#x1ebd; hi&#x1ec3;n th&#x1ecb; t&#x1ea1;i &#x111;&#xe2;y."/>
           </Properties>
         </Component>
       </SubComponents>
     </Container>
     <Component class="javax.swing.JLabel" name="jLabelFilter">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Lịch sử điểm danh:"/>
+        <Property name="text" type="java.lang.String" value="L&#x1ecb;ch s&#x1eed; &#x111;i&#x1ec3;m danh:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JComboBox" name="jComboBoxFilter">
       <Properties>
         <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
           <StringArray count="2">
-            <StringItem index="0" value="Hôm nay"/>
-            <StringItem index="1" value="Tất cả"/>
+            <StringItem index="0" value="H&#xf4;m nay"/>
+            <StringItem index="1" value="T&#x1ea5;t c&#x1ea3;"/>
           </StringArray>
         </Property>
       </Properties>
@@ -174,7 +180,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonReload">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Tải lại"/>
+        <Property name="text" type="java.lang.String" value="T&#x1ea3;i l&#x1ea1;i"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonReloadActionPerformed"/>
@@ -192,17 +198,28 @@
             <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
               <Table columnCount="7" rowCount="4">
                 <Column editable="false" title="ID" type="java.lang.Object"/>
-                <Column editable="false" title="Mã QR/ID" type="java.lang.Object"/>
-                <Column editable="false" title="Họ tên" type="java.lang.Object"/>
-                <Column editable="false" title="Gói tập" type="java.lang.Object"/>
-                <Column editable="false" title="Thời gian điểm danh" type="java.lang.Object"/>
-                <Column editable="false" title="Trạng thái" type="java.lang.Object"/>
-                <Column editable="false" title="Ghi chú" type="java.lang.Object"/>
+                <Column editable="false" title="M&#xe3; QR/ID" type="java.lang.Object"/>
+                <Column editable="false" title="H&#x1ecd; t&#xea;n" type="java.lang.Object"/>
+                <Column editable="false" title="G&#xf3;i t&#x1ead;p" type="java.lang.Object"/>
+                <Column editable="false" title="Th&#x1edd;i gian &#x111;i&#x1ec3;m danh" type="java.lang.Object"/>
+                <Column editable="false" title="Tr&#x1ea1;ng th&#xe1;i" type="java.lang.Object"/>
+                <Column editable="false" title="Ghi ch&#xfa;" type="java.lang.Object"/>
               </Table>
             </Property>
           </Properties>
         </Component>
       </SubComponents>
     </Container>
+    <Component class="javax.swing.JButton" name="ButtonCheckQR">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="SansSerif" size="14" style="1"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="qu&#xe9;t QR"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="ButtonCheckQRActionPerformed"/>
+      </Events>
+    </Component>
   </SubComponents>
 </Form>

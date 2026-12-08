@@ -137,14 +137,14 @@
   <SubComponents>
     <Component class="javax.swing.JLabel" name="jLabelCode">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Mã QR / ID:"/>
+        <Property name="text" type="java.lang.String" value="M&#xe3; QR / ID:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldCode">
     </Component>
     <Component class="javax.swing.JButton" name="jButtonGenCode">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Tạo mã"/>
+        <Property name="text" type="java.lang.String" value="T&#x1ea1;o m&#xe3;"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonGenCodeActionPerformed"/>
@@ -152,14 +152,14 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelName">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Họ tên:"/>
+        <Property name="text" type="java.lang.String" value="H&#x1ecd; t&#xea;n:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldName">
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelPhone">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Số điện thoại:"/>
+        <Property name="text" type="java.lang.String" value="S&#x1ed1; &#x111;i&#x1ec7;n tho&#x1ea1;i:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldPhone">
@@ -173,7 +173,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelPackage">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Gói tập:"/>
+        <Property name="text" type="java.lang.String" value="G&#xf3;i t&#x1ead;p:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JComboBox" name="jComboBoxPackage">
@@ -191,14 +191,14 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelStartDate">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Ngày bắt đầu (yyyy-MM-dd):"/>
+        <Property name="text" type="java.lang.String" value="Ng&#xe0;y b&#x1eaf;t &#x111;&#x1ea7;u (yyyy-MM-dd):"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldStartDate">
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelEndDate">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Ngày hết hạn:"/>
+        <Property name="text" type="java.lang.String" value="Ng&#xe0;y h&#x1ebf;t h&#x1ea1;n:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldEndDate">
@@ -208,7 +208,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonCreate">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Thêm"/>
+        <Property name="text" type="java.lang.String" value="Th&#xea;m"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonCreateActionPerformed"/>
@@ -216,7 +216,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonUpdate">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Sửa"/>
+        <Property name="text" type="java.lang.String" value="S&#x1eed;a"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonUpdateActionPerformed"/>
@@ -224,7 +224,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonDelete">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Xóa"/>
+        <Property name="text" type="java.lang.String" value="X&#xf3;a"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonDeleteActionPerformed"/>
@@ -232,7 +232,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonClear">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Làm mới"/>
+        <Property name="text" type="java.lang.String" value="L&#xe0;m m&#x1edb;i"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonClearActionPerformed"/>
@@ -240,7 +240,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonShowQr">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Xem Thẻ / Mã QR"/>
+        <Property name="text" type="java.lang.String" value="Xem Th&#x1ebb; / M&#xe3; QR"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonShowQrActionPerformed"/>
@@ -248,7 +248,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabelSearch">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Tìm theo Mã QR/ID, Họ tên hoặc SĐT:"/>
+        <Property name="text" type="java.lang.String" value="T&#xec;m theo M&#xe3; QR/ID, H&#x1ecd; t&#xea;n ho&#x1eb7;c S&#x110;T:"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="jTextFieldSearch">
@@ -258,7 +258,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonSearch">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Tìm kiếm"/>
+        <Property name="text" type="java.lang.String" value="T&#xec;m ki&#x1ebf;m"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonSearchActionPerformed"/>
@@ -266,7 +266,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="jButtonShowAll">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Hiện tất cả"/>
+        <Property name="text" type="java.lang.String" value="Hi&#x1ec7;n t&#x1ea5;t c&#x1ea3;"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonShowAllActionPerformed"/>
@@ -284,14 +284,14 @@
             <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
               <Table columnCount="9" rowCount="4">
                 <Column editable="false" title="ID" type="java.lang.Object"/>
-                <Column editable="false" title="Mã QR/ID" type="java.lang.Object"/>
-                <Column editable="false" title="Họ tên" type="java.lang.Object"/>
-                <Column editable="false" title="SĐT" type="java.lang.Object"/>
+                <Column editable="false" title="M&#xe3; QR/ID" type="java.lang.Object"/>
+                <Column editable="false" title="H&#x1ecd; t&#xea;n" type="java.lang.Object"/>
+                <Column editable="false" title="S&#x110;T" type="java.lang.Object"/>
                 <Column editable="false" title="Email" type="java.lang.Object"/>
-                <Column editable="false" title="Gói tập" type="java.lang.Object"/>
-                <Column editable="false" title="Ngày bắt đầu" type="java.lang.Object"/>
-                <Column editable="false" title="Ngày hết hạn" type="java.lang.Object"/>
-                <Column editable="false" title="Trạng thái" type="java.lang.Object"/>
+                <Column editable="false" title="G&#xf3;i t&#x1ead;p" type="java.lang.Object"/>
+                <Column editable="false" title="Ng&#xe0;y b&#x1eaf;t &#x111;&#x1ea7;u" type="java.lang.Object"/>
+                <Column editable="false" title="Ng&#xe0;y h&#x1ebf;t h&#x1ea1;n" type="java.lang.Object"/>
+                <Column editable="false" title="Tr&#x1ea1;ng th&#xe1;i" type="java.lang.Object"/>
               </Table>
             </Property>
           </Properties>
