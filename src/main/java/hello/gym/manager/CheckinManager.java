@@ -28,31 +28,51 @@ public class CheckinManager {
         }
         if (member == null) return null;
 
-        long daysLeft = memberManager.getDaysRemaining(member.getEndDate());
-        String status = daysLeft < 0 ? "Từ chối (Hết hạn)" : "Hợp lệ";
-        String note = daysLeft < 0
-                ? "Thẻ đã hết hạn " + Math.abs(daysLeft) + " ngày"
-                : daysLeft <= 7 ? "Sắp hết hạn (còn " + daysLeft + " ngày)" : "Còn " + daysLeft + " ngày";
-        checkinDAO.insert(member.getId(), status, note);
-        return new CheckinOutcome(member, daysLeft, status, note);
+        long daysLeft = member.getEndDate() == null
+                ? -1 : memberManager.getDaysRemaining(member.getEndDate());
+        String result;
+        String note;
+        if ("LOCKED".equals(member.getStatus())) {
+            result = "LOCKED";
+            note = "Tài khoản hội viên đang bị khóa";
+        } else if (member.getPackageId() == null || member.getEndDate() == null) {
+            result = "NO_PACKAGE";
+            note = "Hội viên chưa có gói tập";
+        } else if (daysLeft < 0) {
+            result = "EXPIRED";
+            note = "Thẻ đã hết hạn " + Math.abs(daysLeft) + " ngày";
+        } else {
+            result = "SUCCESS";
+            note = daysLeft <= 7 ? "Sắp hết hạn (còn " + daysLeft + " ngày)" : "Còn " + daysLeft + " ngày";
+        }
+        checkinDAO.insert(member.getId(), result, note);
+        return new CheckinOutcome(member, daysLeft, result, note);
     }
 
     public static final class CheckinOutcome {
         private final Member member;
         private final long daysLeft;
-        private final String status;
+        private final String result;
         private final String note;
 
-        public CheckinOutcome(Member member, long daysLeft, String status, String note) {
+        public CheckinOutcome(Member member, long daysLeft, String result, String note) {
             this.member = member;
             this.daysLeft = daysLeft;
-            this.status = status;
+            this.result = result;
             this.note = note;
         }
 
         public Member getMember() { return member; }
         public long getDaysLeft() { return daysLeft; }
-        public String getStatus() { return status; }
+        public String getResult() { return result; }
+        public String getStatus() {
+            switch (result) {
+                case "SUCCESS": return "Hợp lệ";
+                case "EXPIRED": return "Từ chối (Hết hạn)";
+                case "LOCKED": return "Từ chối (Đã khóa)";
+                default: return "Từ chối (Chưa có gói)";
+            }
+        }
         public String getNote() { return note; }
         public LocalDate getEndDate() { return member.getEndDate(); }
     }

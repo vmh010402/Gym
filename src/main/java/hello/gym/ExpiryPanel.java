@@ -69,9 +69,9 @@ public class ExpiryPanel extends javax.swing.JPanel {
                     member.getName(),
                     member.getPhone(),
                     member.getPackageName(),
-                    member.getStartDate().toString(),
-                    member.getEndDate().toString(),
-                    entry.getDaysLeft(),
+                    member.getStartDate() == null ? "" : member.getStartDate().toString(),
+                    member.getEndDate() == null ? "" : member.getEndDate().toString(),
+                    member.getEndDate() == null ? "-" : entry.getDaysLeft(),
                     entry.getStatus()
                 });
             }
@@ -222,10 +222,13 @@ public class ExpiryPanel extends javax.swing.JPanel {
         selectedMemberId = (int) model.getValueAt(row, 0);
         String code = String.valueOf(model.getValueAt(row, 1));
         String name = String.valueOf(model.getValueAt(row, 2));
-        selectedStartDate = LocalDate.parse(String.valueOf(model.getValueAt(row, 5)));
-        selectedEndDate = LocalDate.parse(String.valueOf(model.getValueAt(row, 6)));
+        String start = String.valueOf(model.getValueAt(row, 5));
+        String end = String.valueOf(model.getValueAt(row, 6));
+        selectedStartDate = start.isEmpty() ? null : LocalDate.parse(start);
+        selectedEndDate = end.isEmpty() ? null : LocalDate.parse(end);
 
-        jLabelSelectedMember.setText(code + " - " + name + " (Hết hạn: " + selectedEndDate + ")");
+        jLabelSelectedMember.setText(code + " - " + name
+                + (selectedEndDate == null ? " (Chưa đăng ký gói)" : " (Hết hạn: " + selectedEndDate + ")"));
     }//GEN-LAST:event_jTableExpiryMouseClicked
 
     private void jButtonRenewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonRenewActionPerformed

@@ -21,7 +21,7 @@ public class App {
         }
 
         java.awt.EventQueue.invokeLater(() -> {
-            MainForm form = new MainForm();
+            LoginForm form = new LoginForm();
             form.setVisible(true);
         });
     }

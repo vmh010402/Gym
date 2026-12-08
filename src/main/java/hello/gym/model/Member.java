@@ -12,6 +12,8 @@ public class Member {
     private LocalDate startDate;
     private LocalDate endDate;
     private String packageName;
+    private String gender;
+    private String status;
 
     public Member() {
     }
@@ -46,4 +48,8 @@ public class Member {
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
     public String getPackageName() { return packageName; }
     public void setPackageName(String packageName) { this.packageName = packageName; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }

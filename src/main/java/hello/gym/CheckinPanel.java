@@ -78,7 +78,17 @@ public class CheckinPanel extends javax.swing.JPanel {
             String packageName = member.getPackageName();
             long daysLeft = outcome.getDaysLeft();
 
-            if (daysLeft < 0) {
+            if ("LOCKED".equals(outcome.getResult())) {
+                setResultBanner(new Color(255, 235, 238), new Color(183, 28, 28),
+                        "TỪ CHỐI - HỘI VIÊN ĐANG BỊ KHÓA (" + memberCode + ")",
+                        "Hội viên: " + memberName + " | " + outcome.getNote());
+                loadData();
+            } else if ("NO_PACKAGE".equals(outcome.getResult())) {
+                setResultBanner(new Color(255, 248, 225), new Color(230, 81, 0),
+                        "TỪ CHỐI - CHƯA CÓ GÓI TẬP (" + memberCode + ")",
+                        "Hội viên: " + memberName + " | " + outcome.getNote());
+                loadData();
+            } else if ("EXPIRED".equals(outcome.getResult())) {
                 setResultBanner(
                         new Color(255, 235, 238),
                         new Color(183, 28, 28),

@@ -4,6 +4,7 @@ import hello.gym.dao.ExpiryDAO;
 import hello.gym.dao.MemberDAO;
 import hello.gym.model.GymPackage;
 import hello.gym.model.Member;
+import hello.gym.model.User;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -21,17 +22,19 @@ public class ExpiryManager {
         int expiringSoon = 0;
         int expired = 0;
         for (Member member : expiryDAO.findMembers()) {
-            long daysLeft = memberManager.getDaysRemaining(member.getEndDate());
+            boolean hasSubscription = member.getEndDate() != null;
+            long daysLeft = hasSubscription ? memberManager.getDaysRemaining(member.getEndDate()) : -1;
             total++;
-            if (daysLeft < 0) expired++;
-            else {
+            if (hasSubscription && daysLeft < 0) expired++;
+            else if (hasSubscription) {
                 active++;
                 if (daysLeft <= 7) expiringSoon++;
             }
             boolean matches = "Tất cả".equals(filter)
-                    || ("Còn hạn".equals(filter) && daysLeft >= 0)
-                    || ("Sắp hết hạn (<= 7 ngày)".equals(filter) && daysLeft >= 0 && daysLeft <= 7)
-                    || ("Đã hết hạn".equals(filter) && daysLeft < 0);
+                    || ("Còn hạn".equals(filter) && hasSubscription && daysLeft >= 0)
+                    || ("Sắp hết hạn (<= 7 ngày)".equals(filter)
+                            && hasSubscription && daysLeft >= 0 && daysLeft <= 7)
+                    || ("Đã hết hạn".equals(filter) && hasSubscription && daysLeft < 0);
             if (matches) {
                 entries.add(new ExpiryEntry(member, daysLeft,
                         memberManager.getCardStatus(member.getEndDate())));
@@ -50,7 +53,7 @@ public class ExpiryManager {
         }
         LocalDate today = LocalDate.now();
         LocalDate currentEnd = member.getEndDate();
-        long daysLeft = memberManager.getDaysRemaining(currentEnd);
+        long daysLeft = currentEnd == null ? -1 : memberManager.getDaysRemaining(currentEnd);
         boolean active = daysLeft >= 0;
         LocalDate newStart = active ? (member.getStartDate() != null ? member.getStartDate() : today) : today;
         LocalDate newEnd = (active ? currentEnd : today).plusDays(gymPackage.getDurationDays());
@@ -60,7 +63,8 @@ public class ExpiryManager {
 
     public Renewal renew(int memberId, GymPackage gymPackage) throws SQLException {
         RenewalPreview preview = previewRenewal(memberId, gymPackage);
-        if (expiryDAO.renew(memberId, gymPackage.getId(), preview.getNewStart(), preview.getNewEnd()) > 0) {
+        if (expiryDAO.renew(memberId, gymPackage.getId(), preview.getNewStart(), preview.getNewEnd(),
+                currentUserId()) > 0) {
             return new Renewal(preview.getNewStart(), preview.getNewEnd());
         }
         return null;
@@ -69,6 +73,11 @@ public class ExpiryManager {
     public Renewal renew(int memberId, LocalDate startDate, LocalDate endDate,
             GymPackage gymPackage) throws SQLException {
         return renew(memberId, gymPackage);
+    }
+
+    private Integer currentUserId() {
+        User user = SessionManager.getCurrentUser();
+        return user == null ? null : user.getUserId();
     }
 
     public static final class ExpiryEntry {

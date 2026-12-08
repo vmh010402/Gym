@@ -100,8 +100,8 @@ public class MemberPanel extends javax.swing.JPanel {
                     member.getPhone(),
                     member.getEmail(),
                     member.getPackageName(),
-                    member.getStartDate().toString(),
-                    member.getEndDate().toString(),
+                    member.getStartDate() == null ? "" : member.getStartDate().toString(),
+                    member.getEndDate() == null ? "" : member.getEndDate().toString(),
                     memberManager.getCardStatus(member.getEndDate())
                 });
             }

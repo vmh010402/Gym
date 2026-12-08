@@ -1,7 +1,10 @@
 package hello.gym;
 
 import java.awt.Component;
+import java.awt.Window;
 import javax.swing.JOptionPane;
+import hello.gym.manager.SessionManager;
+import hello.gym.model.User;
 
 /**
  * Cửa sổ chính chứa 4 tab chức năng quản lý phòng tập Gym / Yoga.
@@ -19,6 +22,12 @@ public class MainForm extends javax.swing.JFrame {
     public MainForm() {
         initComponents();
 
+        User currentUser = SessionManager.getCurrentUser();
+        if (currentUser != null) {
+            setTitle("Hệ thống Quản lý Phòng tập Gym / Yoga - "
+                    + currentUser.getFullName() + " (" + currentUser.getRole() + ")");
+        }
+
         checkinPanel = new CheckinPanel();
         memberPanel = new MemberPanel();
         packagePanel = new PackagePanel();
@@ -28,6 +37,10 @@ public class MainForm extends javax.swing.JFrame {
         jTabbedPaneMain.addTab("Quản lý Hội viên", memberPanel);
         jTabbedPaneMain.addTab("Quản lý Gói tập", packagePanel);
         jTabbedPaneMain.addTab("Theo dõi Hạn thẻ", expiryPanel);
+
+        if (!SessionManager.isAdmin()) {
+            jTabbedPaneMain.setEnabledAt(2, false);
+        }
 
         isReady = true;
         javax.swing.SwingUtilities.invokeLater(this::reloadSelectedTab);
@@ -78,21 +91,32 @@ public class MainForm extends javax.swing.JFrame {
     private void initComponents() {
 
         jTabbedPaneMain = new javax.swing.JTabbedPane();
+        btnLogout = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Hệ thống Quản lý Phòng tập Gym / Yoga");
 
         jTabbedPaneMain.addChangeListener(this::jTabbedPaneMainStateChanged);
 
+        btnLogout.setText("Logout");
+        btnLogout.addActionListener(this::btnLogoutActionPerformed);
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jTabbedPaneMain, javax.swing.GroupLayout.DEFAULT_SIZE, 980, Short.MAX_VALUE)
+            .addComponent(jTabbedPaneMain)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap(902, Short.MAX_VALUE)
+                .addComponent(btnLogout)
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jTabbedPaneMain, javax.swing.GroupLayout.DEFAULT_SIZE, 620, Short.MAX_VALUE)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addComponent(btnLogout)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jTabbedPaneMain, javax.swing.GroupLayout.PREFERRED_SIZE, 592, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
 
         pack();
@@ -105,7 +129,32 @@ public class MainForm extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jTabbedPaneMainStateChanged
 
+    private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
+        int confirmation = JOptionPane.showConfirmDialog(
+                this,
+                "Bạn có chắc chắn muốn đăng xuất?",
+                "Xác nhận đăng xuất",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        for (Window window : Window.getWindows()) {
+            if (window instanceof Camera) {
+                Camera camera = (Camera) window;
+                camera.stopCamera();
+                camera.dispose();
+            }
+        }
+
+        SessionManager.logout();
+        dispose();
+        new LoginForm().setVisible(true);
+    }//GEN-LAST:event_btnLogoutActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnLogout;
     private javax.swing.JTabbedPane jTabbedPaneMain;
     // End of variables declaration//GEN-END:variables
 }

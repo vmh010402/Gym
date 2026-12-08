@@ -2,6 +2,7 @@ package hello.gym.manager;
 
 import hello.gym.dao.MemberDAO;
 import hello.gym.model.Member;
+import hello.gym.model.User;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -53,7 +54,7 @@ public class MemberManager {
         if (id <= 0) {
             Member member = new Member(0, code.trim(), name.trim(), phone, email, packageId,
                     startDate, calculateEndDate(startDate, durationDays));
-            return memberDAO.insert(member);
+            return memberDAO.insert(member, currentUserId());
         }
 
         Member existing = memberDAO.findById(id);
@@ -62,7 +63,7 @@ public class MemberManager {
         }
         boolean samePackage = existing.getPackageId() != null && existing.getPackageId().equals(packageId);
         boolean sameStartDate = existing.getStartDate() != null && existing.getStartDate().equals(startDate);
-        boolean active = getDaysRemaining(existing.getEndDate()) >= 0;
+        boolean active = existing.getEndDate() != null && getDaysRemaining(existing.getEndDate()) >= 0;
 
         LocalDate finalStartDate;
         LocalDate finalEndDate;
@@ -79,7 +80,7 @@ public class MemberManager {
 
         Member member = new Member(id, code.trim(), name.trim(), phone, email, packageId,
                 finalStartDate, finalEndDate);
-        return memberDAO.update(member);
+        return memberDAO.update(member, currentUserId());
     }
 
     public int delete(int id) throws SQLException {
@@ -95,6 +96,7 @@ public class MemberManager {
     }
 
     public String getCardStatus(LocalDate endDate) {
+        if (endDate == null) return "Chưa đăng ký";
         long days = getDaysRemaining(endDate);
         if (days < 0) return "Đã hết hạn";
         if (days <= 7) return "Sắp hết hạn (" + days + " ngày)";
@@ -102,6 +104,7 @@ public class MemberManager {
     }
 
     public long getDaysRemaining(LocalDate endDate) {
+        if (endDate == null) return Long.MIN_VALUE;
         return ChronoUnit.DAYS.between(LocalDate.now(), endDate);
     }
 
@@ -116,5 +119,10 @@ public class MemberManager {
             throw new IllegalArgumentException(
                     "Ngày bắt đầu phải đúng định dạng yyyy-MM-dd (ví dụ: 2026-12-01)!");
         }
+    }
+
+    private Integer currentUserId() {
+        User user = SessionManager.getCurrentUser();
+        return user == null ? null : user.getUserId();
     }
 }

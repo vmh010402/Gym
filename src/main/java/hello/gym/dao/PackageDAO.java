@@ -10,15 +10,17 @@ import java.util.List;
 
 public class PackageDAO {
     public List<GymPackage> findAll(boolean descending) throws SQLException {
-        String sql = "SELECT id, name, type, duration_days, price, description FROM packages ORDER BY id "
+        String sql = "SELECT package_id, package_name, "
+                + "CASE type WHEN 'YOGA' THEN 'Yoga' ELSE 'Gym' END AS display_type, "
+                + "duration_days, price, description FROM packages ORDER BY package_id "
                 + (descending ? "DESC" : "ASC");
         List<GymPackage> packages = new ArrayList<>();
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
             while (result.next()) {
-                packages.add(new GymPackage(result.getInt("id"), result.getString("name"),
-                        result.getString("type"), result.getInt("duration_days"),
+                packages.add(new GymPackage(result.getInt("package_id"), result.getString("package_name"),
+                        result.getString("display_type"), result.getInt("duration_days"),
                         result.getDouble("price"), result.getString("description")));
             }
         }
@@ -26,7 +28,8 @@ public class PackageDAO {
     }
 
     public int insert(GymPackage gymPackage) throws SQLException {
-        String sql = "INSERT INTO packages (name, type, duration_days, price, description) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO packages (package_name, type, duration_days, price, description) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, gymPackage);
@@ -35,7 +38,8 @@ public class PackageDAO {
     }
 
     public int update(GymPackage gymPackage) throws SQLException {
-        String sql = "UPDATE packages SET name = ?, type = ?, duration_days = ?, price = ?, description = ? WHERE id = ?";
+        String sql = "UPDATE packages SET package_name = ?, type = ?, duration_days = ?, "
+                + "price = ?, description = ? WHERE package_id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, gymPackage);
@@ -46,7 +50,8 @@ public class PackageDAO {
 
     public int delete(int id) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement("DELETE FROM packages WHERE id = ?")) {
+             PreparedStatement statement = connection.prepareStatement(
+                     "DELETE FROM packages WHERE package_id = ?")) {
             statement.setInt(1, id);
             return statement.executeUpdate();
         }
@@ -54,9 +59,9 @@ public class PackageDAO {
 
     private void bind(PreparedStatement statement, GymPackage gymPackage) throws SQLException {
         statement.setString(1, gymPackage.getName());
-        statement.setString(2, gymPackage.getType());
+        statement.setString(2, "Yoga".equalsIgnoreCase(gymPackage.getType()) ? "YOGA" : "GYM");
         statement.setInt(3, gymPackage.getDurationDays());
-        statement.setDouble(4, gymPackage.getPrice());
+        statement.setBigDecimal(4, java.math.BigDecimal.valueOf(gymPackage.getPrice()));
         statement.setString(5, gymPackage.getDescription());
     }
 }
